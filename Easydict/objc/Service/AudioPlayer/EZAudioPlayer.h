@@ -43,6 +43,8 @@ NS_ASSUME_NONNULL_BEGIN
              audioURL:(nullable NSString *)audioURL
     designatedService:(nullable EZQueryService *)designatedService;
 
+- (void)playCodexExample:(NSString *)sentence;
+
 - (void)stop;
 
 

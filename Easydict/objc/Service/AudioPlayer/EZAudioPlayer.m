@@ -22,6 +22,7 @@ static NSString *const kItemWhereFroms = @"com.apple.metadata:kMDItemWhereFroms"
 @property (nonatomic, strong) EZAppleService *appleService;
 @property (nonatomic, strong) NSSpeechSynthesizer *synthesizer;
 @property (nonatomic, strong) AVPlayer *player;
+@property (nonatomic, strong) KokoroExample *exampleRequest;
 @property (nonatomic, strong) AVPlayerItem *playerItem;
 
 @property (nonatomic, assign) BOOL isPlaying;
@@ -240,7 +241,29 @@ static NSString *const kItemWhereFroms = @"com.apple.metadata:kMDItemWhereFroms"
 }
 
 
+- (void)playCodexExample:(NSString *)sentence {
+    [self stop];
+    self.isPlaying = YES;
+    self.text = sentence;
+    self.language = EZLanguageEnglish;
+    self.currentServiceType = EZServiceTypeApple;
+    self.exampleRequest = [[KokoroExample alloc] init];
+    __weak typeof(self) weakSelf = self;
+    [self.exampleRequest generate:sentence completion:^(NSURL *url) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf) return;
+        strongSelf.exampleRequest = nil;
+        if (url && [strongSelf canPlayLocalAudioFileAtPath:url.path]) {
+            [strongSelf playAudioURL:url];
+        } else {
+            [strongSelf playSystemTextAudio:sentence language:EZLanguageEnglish];
+        }
+    }];
+}
+
 - (void)stop {
+    [_exampleRequest cancel];
+    _exampleRequest = nil;
     //    MMLogInfo(@"stop play");
 
     // !!!: This method won't post play end notification.

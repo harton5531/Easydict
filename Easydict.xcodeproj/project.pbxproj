@@ -261,6 +261,7 @@
 		039D119929D5E26300C93F46 /* EZAudioUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = 039D119829D5E26300C93F46 /* EZAudioUtils.m */; };
 		03A173E72CD120E600791B51 /* SelectedTextKit in Frameworks */ = {isa = PBXBuildFile; productRef = 03A173E62CD120E600791B51 /* SelectedTextKit */; };
 		D10A57012026121000000012 /* MacToast in Frameworks */ = {isa = PBXBuildFile; productRef = D10A57012026121000000011 /* MacToast */; };
+		C0DEC11E2026121900000012 /* sherpa-onnx in Frameworks */ = {isa = PBXBuildFile; productRef = C0DEC11E2026121900000011 /* sherpa-onnx */; };
 		03A1B2C32F70000100A1B2C3 /* MiniMaxService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03A1B2C42F70000100A1B2C3 /* MiniMaxService.swift */; };
 		03A220072D42414C00788927 /* (null) in Frameworks */ = {isa = PBXBuildFile; };
 		03A3E1552BEBDB2000E7E210 /* Throttler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03A3E1542BEBDB2000E7E210 /* Throttler.swift */; };
@@ -580,6 +581,7 @@
 		A91700042026121100000001 /* AntigravityCLIServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A91700042026121100000101 /* AntigravityCLIServiceTests.swift */; };
 		C0DE13030004000000000001 /* CodexAppServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE13030003000000000001 /* CodexAppServer.swift */; };
 		C0DEC11E0001000000000001 /* CodexService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DEC11E0002000000000001 /* CodexService.swift */; };
+		C0DEC12F0001000000000001 /* KokoroExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DEC12F0002000000000001 /* KokoroExample.swift */; };
 		C0DEC11E0001000000000010 /* CodexServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DEC11E0002000000000010 /* CodexServiceTests.swift */; };
 		C0FFEEBF2026092400000007 /* GitHubCopilotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEEFD2026092400000007 /* GitHubCopilotService.swift */; };
 		C0FFEEBF2026120900000001 /* GitHubCopilotACPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEEFD2026120900000001 /* GitHubCopilotACPClient.swift */; };
@@ -1325,6 +1327,7 @@
 		B9F10006B3C24D5E8A000006 /* MDictKeyIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MDictKeyIndex.swift; sourceTree = "<group>"; };
 		C0DE13030003000000000001 /* CodexAppServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexAppServer.swift; sourceTree = "<group>"; };
 		C0DEC11E0002000000000001 /* CodexService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexService.swift; sourceTree = "<group>"; };
+		C0DEC12F0002000000000001 /* KokoroExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KokoroExample.swift; sourceTree = "<group>"; };
 		C0DEC11E0002000000000010 /* CodexServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexServiceTests.swift; sourceTree = "<group>"; };
 		C0FFEEFD2026092400000007 /* GitHubCopilotService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubCopilotService.swift; sourceTree = "<group>"; };
 		C0FFEEFD2026120900000001 /* GitHubCopilotACPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubCopilotACPClient.swift; sourceTree = "<group>"; };
@@ -1405,6 +1408,7 @@
 				03FD68BB2B1DC59600FD388E /* CryptoSwift in Frameworks */,
 				03A173E72CD120E600791B51 /* SelectedTextKit in Frameworks */,
 				D10A57012026121000000012 /* MacToast in Frameworks */,
+				C0DEC11E2026121900000012 /* sherpa-onnx in Frameworks */,
 				038EA1AD2B41282F008A6DD1 /* MJExtension in Frameworks */,
 				C4BE8E1C2C72E61B00F53204 /* LaunchAtLogin in Frameworks */,
 				03022F222B36D1A400B63209 /* SnapKit in Frameworks */,
@@ -3663,6 +3667,7 @@
 			children = (
 				E2026C120000000000000108 /* CodexCLI.swift */,
 				C0DEC11E0002000000000001 /* CodexService.swift */,
+				C0DEC12F0002000000000001 /* KokoroExample.swift */,
 				C0DE13030003000000000001 /* CodexAppServer.swift */,
 			);
 			path = Codex;
@@ -4013,6 +4018,7 @@
 				036806572CA829F100800B76 /* SFSafeSymbols */,
 				03A173E62CD120E600791B51 /* SelectedTextKit */,
 				D10A57012026121000000011 /* MacToast */,
+				C0DEC11E2026121900000011 /* sherpa-onnx */,
 				03E534BB2CE0D38C00B37264 /* AcknowList */,
 				0354E91F2D3601500050E5BE /* AsyncAlgorithms */,
 				8FA77A6C61B54C27803F5D7D /* Sentry */,
@@ -4083,6 +4089,7 @@
 				036806562CA829F100800B76 /* XCRemoteSwiftPackageReference "SFSafeSymbols" */,
 				03A173E52CD120E600791B51 /* XCRemoteSwiftPackageReference "SelectedTextKit" */,
 				D10A57012026121000000010 /* XCRemoteSwiftPackageReference "MacToast" */,
+				C0DEC11E2026121900000010 /* XCRemoteSwiftPackageReference "sherpa-onnx" */,
 				03E534BA2CE0D38C00B37264 /* XCRemoteSwiftPackageReference "AcknowList" */,
 				0354E91E2D3601500050E5BE /* XCRemoteSwiftPackageReference "swift-async-algorithms" */,
 				61CCBB09A2214ECE9FB1ECFD /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
@@ -4695,6 +4702,7 @@
 				A91700012026121100000001 /* AntigravityCLI.swift in Sources */,
 				A91700032026121100000001 /* AntigravityCLIService.swift in Sources */,
 				C0DEC11E0001000000000001 /* CodexService.swift in Sources */,
+				C0DEC12F0001000000000001 /* KokoroExample.swift in Sources */,
 				C0DE13030004000000000001 /* CodexAppServer.swift in Sources */,
 				0333D4C02E5C6EBE00CD4613 /* ShortcutManager.swift in Sources */,
 				0352AF342E0EEE9D00C2D4B1 /* OCRDashHandler.swift in Sources */,
@@ -5316,6 +5324,14 @@
 				minimumVersion = 0.5.0;
 			};
 		};
+		C0DEC11E2026121900000010 /* XCRemoteSwiftPackageReference "sherpa-onnx" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/k2-fsa/sherpa-onnx.git";
+			requirement = {
+				kind = exactVersion;
+				version = 2.0.1;
+			};
+		};
 		03A8308B2B405F8E00112834 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/sparkle-project/Sparkle";
@@ -5508,6 +5524,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D10A57012026121000000010 /* XCRemoteSwiftPackageReference "MacToast" */;
 			productName = MacToast;
+		};
+		C0DEC11E2026121900000011 /* sherpa-onnx */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0DEC11E2026121900000010 /* XCRemoteSwiftPackageReference "sherpa-onnx" */;
+			productName = "sherpa-onnx";
 		};
 		03A8308C2B405F8E00112834 /* Sparkle */ = {
 			isa = XCSwiftPackageProductDependency;

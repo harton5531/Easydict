@@ -5,11 +5,40 @@
 //  Copyright © 2026 izual. All rights reserved.
 //
 
+import AVFoundation
 @testable import Easydict
 import Testing
 
 @Suite("CodexService", .serialized)
 struct CodexServiceTests {
+    @Test("Heart generates a playable example and reuses the WAV", .tags(.requiresLocalEnvironment))
+    @MainActor
+    func kokoroExamplePlayback() async throws {
+        let sentence = "I eat an apple every morning before breakfast."
+        let cache = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: cache) }
+        let speech = KokoroSpeech(cache: cache)
+        let file = try await speech.audio(sentence)
+        let clip = try AVAudioPlayer(contentsOf: file)
+        #expect(clip.duration > 1)
+        let cached = try await speech.audio(sentence)
+        #expect(cached == file)
+        let service = CodexService()
+        let player = try #require(service.audioPlayer)
+        player.playCodexExample(sentence)
+        defer { player.stop() }
+        for _ in 0 ..< 100 {
+            try await Task.sleep(for: .milliseconds(100))
+            if let av = player.value(forKey: "player") as? AVPlayer, av.currentTime().seconds > 0 { break }
+        }
+        let av = try #require(player.value(forKey: "player") as? AVPlayer)
+        let asset = try #require(av.currentItem?.asset as? AVURLAsset)
+        #expect(asset.url.isFileURL && asset.url.pathExtension == "wav")
+        #expect(av.currentTime().seconds > 0)
+        player.stop()
+        #expect(!player.isPlaying)
+    }
+
     @Test("Word usage is limited to English words translated into Chinese")
     func wordUsageScope() {
         func prompt(_ text: String, to: Language = .simplifiedChinese) -> String? {

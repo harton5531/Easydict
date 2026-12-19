@@ -927,14 +927,7 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
         sender.toolTip = playing ? NSLocalizedString(@"stop_play_audio", nil) : NSLocalizedString(@"play_audio", nil);
     }];
     [button setPlayAudioBlock:^{
-        EZServiceType type = MyConfiguration.shared.defaultTTSServiceType;
-        // Youdao's dictionary endpoint may return no audio for complete sentences.
-        if ([type isEqualToString:EZServiceTypeYoudao]) {
-            type = EZServiceTypeApple;
-        }
-        NSString *accent = MyConfiguration.shared.pronunciation == EnglishPronunciationUk ? @"uk" : @"us";
-        [player playTextAudio:usage.example language:EZLanguageEnglish accent:accent audioURL:nil
-            designatedService:[QueryServiceFactory.shared serviceWithTypeId:type]];
+        [player playCodexExample:usage.example];
     }];
     [self addSubview:button];
     [button mas_makeConstraints:^(MASConstraintMaker *make) {

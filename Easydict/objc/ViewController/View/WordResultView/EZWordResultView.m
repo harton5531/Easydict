@@ -887,7 +887,69 @@ static BOOL EZResultHasAnkiContent(EZQueryResult *result) {
         }
     }
 
+    if (result.wordUsage && !errorMessage.length && lastView) {
+        lastView = [self appendWordUsage:result.wordUsage below:lastView height:&height];
+    }
     [self setupBottomToolBarButtons:result lastView:lastView height:height];
+}
+
+/// Keep the example playback independent of the translation toolbar.
+- (NSView *)appendWordUsage:(CodexWordUsage *)usage below:(NSView *)previous height:(CGFloat *)height {
+    NSFont *heading = [NSFont systemFontOfSize:12 * self.fontSizeRatio weight:NSFontWeightSemibold];
+    NSFont *body = [NSFont systemFontOfSize:14 * self.fontSizeRatio];
+    NSFont *detail = [NSFont systemFontOfSize:13 * self.fontSizeRatio];
+    __block NSView *last = previous;
+    __block CGFloat added = 0;
+    void (^addLine)(NSString *, NSFont *, NSColor *, CGFloat, CGFloat) =
+    ^(NSString *text, NSFont *font, NSColor *color, CGFloat gap, CGFloat trailing) {
+        EZTranslationResultLabel *label = [self makeResultTextLabel];
+        label.font = font;
+        label.text = text;
+        label.textColor = color;
+        label.delegate = self;
+        [self addSubview:label];
+        CGSize size = [self labelSize:label exceptedWidth:2 * kHorizontalMargin_8 + trailing];
+        [label mas_makeConstraints:^(MASConstraintMaker *make) {
+            make.left.offset(kHorizontalMargin_8);
+            make.top.equalTo(last.mas_bottom).offset(gap);
+            make.size.mas_equalTo(size);
+        }];
+        added += gap + size.height;
+        last = label;
+    };
+
+    addLine(NSLocalizedString(@"codex.word.example", nil), heading, NSColor.secondaryLabelColor, 12, 28);
+    EZAudioButton *button = [[EZAudioButton alloc] init];
+    EZAudioPlayer *player = [[EZAudioPlayer alloc] init];
+    button.audioPlayer = player;
+    [button setAccessibilityLabel:NSLocalizedString(@"codex.word.example", nil)];
+    [button setPlayStatus:^(BOOL playing, EZAudioButton *sender) {
+        sender.toolTip = playing ? NSLocalizedString(@"stop_play_audio", nil) : NSLocalizedString(@"play_audio", nil);
+    }];
+    [button setPlayAudioBlock:^{
+        EZServiceType type = MyConfiguration.shared.defaultTTSServiceType;
+        // Youdao's dictionary endpoint may return no audio for complete sentences.
+        if ([type isEqualToString:EZServiceTypeYoudao]) {
+            type = EZServiceTypeApple;
+        }
+        NSString *accent = MyConfiguration.shared.pronunciation == EnglishPronunciationUk ? @"uk" : @"us";
+        [player playTextAudio:usage.example language:EZLanguageEnglish accent:accent audioURL:nil
+            designatedService:[QueryServiceFactory.shared serviceWithTypeId:type]];
+    }];
+    [self addSubview:button];
+    [button mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.right.offset(-kHorizontalMargin_8);
+        make.centerY.equalTo(last);
+        make.width.height.mas_equalTo(24);
+    }];
+    addLine(usage.example, body, NSColor.labelColor, 5, 0);
+    addLine(usage.translation, detail, NSColor.secondaryLabelColor, 3, 0);
+    addLine(NSLocalizedString(@"codex.word.collocations", nil), heading, NSColor.secondaryLabelColor, 12, 0);
+    for (NSString *phrase in usage.collocations) {
+        addLine(phrase, detail, NSColor.labelColor, 5, 0);
+    }
+    *height += added;
+    return last;
 }
 
 /// Setup bottom tool bar buttons.

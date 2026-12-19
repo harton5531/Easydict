@@ -129,6 +129,9 @@ extension StreamService {
         }
 
         let updateCompletion = {
+            if resultToUpdate.expectsWordUsage {
+                finalText = resultToUpdate.updateWordUsage(finalText, finished: markStreamFinished && error == nil)
+            }
             resultToUpdate.translatedResults = [finalText]
             completeWithResult(resultToUpdate, error: completionError)
         }

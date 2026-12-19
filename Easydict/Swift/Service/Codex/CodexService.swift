@@ -99,7 +99,9 @@ final class CodexService: CLIService {
             enableSystemPrompt: true
         )
 
-        let combinedPrompt = CLIStreamPrompt.combinedRolePrefixed(from: chatMessageDicts(chatQueryParam))
+        let usagePrompt = providesWordUsage && !enableCustomPrompt ? CodexWordUsage.prompt(for: chatQueryParam) : nil
+        result?.expectsWordUsage = usagePrompt != nil
+        let combinedPrompt = usagePrompt ?? CLIStreamPrompt.combinedRolePrefixed(from: chatMessageDicts(chatQueryParam))
         let selectedModel = model
         let requestID = UUID()
 
@@ -165,6 +167,9 @@ final class CodexService: CLIService {
     }
 
     override var cliNotInstalledKey: String { "service.codex_cli.not_installed" }
+
+    /// Enabled by the interactive lookup window only. API translations stay plain.
+    @objc var providesWordUsage = false
 
     override func detectCLIBinaryPath() -> String? {
         CodexCLIInstallation.detectBinaryPath()
@@ -239,5 +244,46 @@ final class CodexService: CLIService {
         } onCancel: {
             Task { await CodexAppServer.shared.cancel(requestID) }
         }
+    }
+}
+
+// MARK: - CodexWordUsage
+
+/// Keep the translation on the first line for copying and replacement.
+@objcMembers
+final class CodexWordUsage: NSObject {
+    // MARK: Lifecycle
+
+    init?(lines: [String]) {
+        guard lines.count == 6, lines[1].contains(" "),
+              lines[1].range(of: "[A-Za-z]", options: .regularExpression) != nil,
+              !lines[1].contains(where: { $0.isNewline }),
+              lines[1].range(of: "[一-龥]", options: .regularExpression) == nil,
+              lines[2].range(of: "[一-龥]", options: .regularExpression) != nil else { return nil }
+        self.example = lines[1]
+        self.translation = lines[2]
+        self.collocations = Array(lines.dropFirst(3))
+    }
+
+    // MARK: Internal
+
+    let example: String
+    let translation: String
+    let collocations: [String]
+
+    static func prompt(for query: ChatQueryParam) -> String? {
+        guard query.sourceLanguage == .english, query.text.isEnglishWord,
+              query.targetLanguage == .simplifiedChinese || query.targetLanguage == .traditionalChinese,
+              query.queryType == .translation || query.queryType == .dictionary else { return nil }
+        let language = query.targetLanguage == .traditionalChinese ? "Traditional Chinese" : "Simplified Chinese"
+        return """
+        Give an English learner a dictionary entry for the word "\(query.text)".
+        Use \(language) for all translations. Return exactly six plain lines, no labels, numbering or Markdown.
+        Line 1: concise Chinese meaning of the word.
+        Line 2: one natural everyday English sentence using the word, 6–14 words.
+        Line 3: the Chinese translation of that sentence.
+        Lines 4–6: three distinct, frequent English collocations using the word, one per line,
+        each in the format English phrase — Chinese meaning. Prefer everyday usage over brand names.
+        """
     }
 }

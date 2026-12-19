@@ -10,6 +10,48 @@ import Testing
 
 @Suite("CodexService", .serialized)
 struct CodexServiceTests {
+    @Test("Word usage is limited to English words translated into Chinese")
+    func wordUsageScope() {
+        func prompt(_ text: String, to: Language = .simplifiedChinese) -> String? {
+            CodexWordUsage.prompt(for: ChatQueryParam(
+                text: text, sourceLanguage: .english, targetLanguage: to,
+                queryType: .translation, enableSystemPrompt: true
+            ))
+        }
+        #expect(prompt("Apple")?.contains("Apple") == true)
+        #expect(prompt("train", to: .traditionalChinese)?.contains("Traditional Chinese") == true)
+        #expect(prompt("The train leaves at nine.") == nil)
+        #expect(prompt("Apple", to: .english) == nil)
+    }
+
+    @Test("Only the English example is playable, and only after completion")
+    @MainActor
+    func wordUsageStreaming() {
+        let result = QueryResult()
+        result.expectsWordUsage = true
+        let text = """
+        苹果
+        I ate an apple after lunch.
+        午饭后我吃了一个苹果。
+
+        apple pie — 苹果派
+        apple juice — 苹果汁
+        apple tree — 苹果树
+        """
+        #expect(result.updateWordUsage(text, finished: false) == "苹果")
+        #expect(result.wordUsage == nil)
+        result.translatedResults = [result.updateWordUsage(text, finished: true)]
+        #expect(result.copiedText == "苹果")
+        #expect(result.wordUsage?.example == "I ate an apple after lunch.")
+        #expect(result.wordUsage?.translation == "午饭后我吃了一个苹果。")
+        #expect(result.wordUsage?.collocations.count == 3)
+        result.reset()
+        #expect(result.wordUsage == nil && !result.expectsWordUsage)
+        let malformed = "苹果\n例句缺失"
+        #expect(result.updateWordUsage(malformed, finished: true) == malformed)
+        #expect(result.wordUsage == nil)
+    }
+
     @Test("parseModelList strips retired minimal effort and captures capabilities")
     func parseModelList() {
         let pages: [[String: Any]] = [

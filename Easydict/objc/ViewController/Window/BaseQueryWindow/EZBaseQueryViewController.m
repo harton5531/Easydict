@@ -1041,6 +1041,9 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 
 - (void)queryWithModel:(EZQueryModel *)queryModel service:(EZQueryService *)service {
     NSString *queryText = [queryModel.queryText copy];
+    if ([service isKindOfClass:EZCodexCLIService.class]) {
+        ((EZCodexCLIService *)service).providesWordUsage = YES;
+    }
     BOOL recordHistory = MyConfiguration.shared.enableQueryRecords;
     // Keep terminal callbacks on the same policy as the partial results from this request.
     EZResultGrowth growth = service.deliversIncrementalTextResults ? EZResultGrowthIncremental : EZResultGrowthBatch;

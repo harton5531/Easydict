@@ -188,6 +188,8 @@ public class QueryResult: NSObject {
     var to: Language = .auto
 
     var wordResult: EZTranslateWordResult?
+    var expectsWordUsage = false
+    var wordUsage: CodexWordUsage?
 
     var error: QueryError?
 
@@ -286,6 +288,18 @@ public class QueryResult: NSObject {
         []
     }
 
+    /// Do not expose a partial example to playback or automatic clipboard actions.
+    func updateWordUsage(_ text: String, finished: Bool) -> String {
+        wordUsage = nil
+        let lines = text.split(whereSeparator: \.isNewline).map { String($0).trim() }.filter { !$0.isEmpty }
+        guard let meaning = lines.first else { return text }
+        if finished {
+            wordUsage = CodexWordUsage(lines: lines)
+            if wordUsage == nil { return text }
+        }
+        return meaning
+    }
+
     /// Flips the Markdown rendering decision for this result, overriding the
     /// global setting until the result is reset by a new query.
     func toggleMarkdownRendering() {
@@ -296,6 +310,8 @@ public class QueryResult: NSObject {
     func reset() {
         queryModel = QueryModel()
         translatedResults = nil
+        expectsWordUsage = false
+        wordUsage = nil
         wordResult = nil
         error = nil
         validationMessage = nil

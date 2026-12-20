@@ -6,6 +6,7 @@
 //  Copyright © 2025 izual. All rights reserved.
 //
 
+import Combine
 import Defaults
 import Foundation
 
@@ -14,6 +15,19 @@ import Foundation
 /// Manages query record operations for favorites and history.
 @objc
 class QueryRecordManager: NSObject {
+    // MARK: Lifecycle
+
+    override init() {
+        super.init()
+        // Keep typing independent of the number of stored translations.
+        self.favoritesObservation = Defaults.publisher(.favorites)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] change in
+                self?.favoriteTexts = Set(change.newValue.map(\.queryText))
+                NotificationCenter.default.post(name: Self.favoritesChanged, object: nil)
+            }
+    }
+
     // MARK: Internal
 
     /// Defines the record category stored in defaults.
@@ -61,6 +75,8 @@ class QueryRecordManager: NSObject {
         case moveToFront
     }
 
+    @objc static let favoritesChanged = Notification.Name("EZFavoritesChanged")
+
     /// Shared instance used by the app.
     @objc static let shared = QueryRecordManager()
 
@@ -78,6 +94,22 @@ class QueryRecordManager: NSObject {
         let legacyKey = "EZConfiguration_kLocalAutoSave"
         let shouldEnable = userDefaults.bool(forKey: legacyKey)
         userDefaults.set(shouldEnable, forKey: newKey)
+    }
+
+    /// Checks star state without decoding all records on every keystroke.
+    @objc
+    func isFavorite(_ text: String) -> Bool {
+        favoriteTexts.contains(text)
+    }
+
+    /// Removes only the favorite matching the normalized query.
+    @objc
+    func removeFavorite(_ text: String) {
+        updateRecords(for: .favorites) { records in
+            guard let index = records.firstIndex(where: { $0.queryText == text }) else { return false }
+            records.remove(at: index)
+            return true
+        }
     }
 
     /// Adds a query record to the specified category.
@@ -178,6 +210,9 @@ class QueryRecordManager: NSObject {
 
     /// Maximum number of history records to keep.
     private static let maxHistoryCount = 1000
+
+    private var favoritesObservation: AnyCancellable?
+    private var favoriteTexts = Set<String>()
 
     /// Returns all records stored for the specified type.
     private func loadRecords(for type: RecordType) -> [QueryRecord] {

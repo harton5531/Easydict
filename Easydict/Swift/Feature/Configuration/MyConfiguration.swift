@@ -341,6 +341,13 @@ class MyConfiguration: NSObject {
             }
             .store(in: &cancellables)
 
+        Defaults.publisher(.enableQueryRecords, options: [])
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.postUpdateQuickLinkButtonNotification()
+            }
+            .store(in: &cancellables)
+
         Defaults.publisher(.showQuickActionButton, options: [])
             .removeDuplicates()
             .receive(on: DispatchQueue.main)

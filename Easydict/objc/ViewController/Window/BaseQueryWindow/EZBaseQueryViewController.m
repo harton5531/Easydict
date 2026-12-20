@@ -451,7 +451,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     _inputText = [inputText copy];
 
     self.queryModel.inputText = _inputText;
-
+    [self.baseQueryWindow.titleBar updateFavoriteButton];
 
     [self updateQueryViewModelAndDetectedLanguage:self.queryModel];
 }

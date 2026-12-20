@@ -25,6 +25,7 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
 @interface EZTitlebar ()
 
 @property (nonatomic, strong) NSStackView *stackView;
+@property (nonatomic, strong) EZOpenLinkButton *favoriteButton;
 @property (nonatomic, strong) NSMenu *quickActionMenu;
 @property (nonatomic, strong) NSMenuItem *addToFavoritesMenuItem;
 
@@ -62,6 +63,7 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
     [self addSubview:self.stackView];
 
     NSNotificationCenter *defaultCenter = [NSNotificationCenter defaultCenter];
+    [defaultCenter addObserver:self selector:@selector(updateFavoriteButton) name:QueryRecordManager.favoritesChanged object:nil];
     [defaultCenter addObserver:self selector:@selector(updateTitlebar) name:NSNotification.linkButtonUpdated object:nil];
     [defaultCenter addObserver:self selector:@selector(updateTitlebar) name:NSNotification.languagePreferenceChanged object:nil];
 }
@@ -80,6 +82,7 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
     [_pinButton removeFromSuperview];
     [_stackView removeFromSuperview];
     _stackView = nil;
+    _favoriteButton = nil;
     _quickActionButton = nil;
     _quickActionMenu = nil;
 
@@ -106,6 +109,11 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
         make.right.equalTo(self).offset(-margin);
     }];
     
+    if (MyConfiguration.shared.enableQueryRecords) {
+        [self.stackView addArrangedSubview:self.favoriteButton];
+        [self updateFavoriteButton];
+    }
+
     if (MyConfiguration.shared.showQuickActionButton) {
         [self.stackView addArrangedSubview:self.quickActionButton];
     }
@@ -433,7 +441,44 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
     self.pinButton.image = self.pin ? selectedImage : normalTintedImage;
 }
 
+- (EZOpenLinkButton *)favoriteButton {
+    if (!_favoriteButton) {
+        _favoriteButton = [[EZOpenLinkButton alloc] init];
+        mm_weakify(self);
+        [_favoriteButton setClickBlock:^(EZButton *button) {
+            mm_strongify(self);
+            [self toggleFavorite];
+        }];
+        [_favoriteButton mas_makeConstraints:^(MASConstraintMaker *make) {
+            make.size.mas_equalTo(self.buttonSize);
+        }];
+    }
+    return _favoriteButton;
+}
+
+- (void)updateFavoriteButton {
+    if (!_favoriteButton) {
+        return;
+    }
+    EZBaseQueryWindow *window = (EZBaseQueryWindow *)self.window;
+    NSString *text = window.queryViewController.queryModel.queryText;
+    BOOL enabled = MyConfiguration.shared.enableQueryRecords && text.length > 0;
+    BOOL saved = enabled && [QueryRecordManager.shared isFavorite:text];
+    _favoriteButton.enabled = enabled;
+    _favoriteButton.image = [NSImage ez_imageWithSymbolName:saved ? @"star.fill" : @"star"];
+    _favoriteButton.toolTip = saved ? NSLocalizedString(@"favorites.remove", nil) : NSLocalizedString(@"add_to_favorites", nil);
+    _favoriteButton.accessibilityLabel = _favoriteButton.toolTip;
+}
+
+- (void)toggleFavorite {
+    [self saveFavoriteRemovingIfPresent:YES];
+}
+
 - (void)addFavoriteIfNeeded {
+    [self saveFavoriteRemovingIfPresent:NO];
+}
+
+- (void)saveFavoriteRemovingIfPresent:(BOOL)removeIfPresent {
     if (!MyConfiguration.shared.enableQueryRecords) {
         return;
     }
@@ -447,20 +492,21 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
         return;
     }
     
-    BOOL isFavorited = [QueryRecordManager.shared containsRecordWithQueryText:queryText
-                                                                            in:RecordTypeFavorites];
-    if (!isFavorited) {
-        NSString *translatedResult = [viewController firstTranslatedText];
-        EZQueryResult *result = [viewController firstTranslatedResult];
-        // Save the direction captured by the displayed translation, not shared selectors.
-        EZLanguage from = translatedResult.length && result.from.length ? result.from : queryModel.queryFromLanguage;
-        EZLanguage to = translatedResult.length && result.to.length ? result.to : queryModel.queryTargetLanguage;
-        [QueryRecordManager.shared addRecordWithQueryText:queryText
-                                             fromLanguage:from
-                                               toLanguage:to
-                                         translatedResult:translatedResult
-                                                      to:RecordTypeFavorites];
+    if (removeIfPresent && [QueryRecordManager.shared containsRecordWithQueryText:queryText in:RecordTypeFavorites]) {
+        [QueryRecordManager.shared removeFavorite:queryText];
+        return;
     }
+
+    NSString *translatedResult = [viewController firstTranslatedText];
+    EZQueryResult *result = [viewController firstTranslatedResult];
+    // Save the direction captured by the displayed translation, not shared selectors.
+    EZLanguage from = translatedResult.length && result.from.length ? result.from : queryModel.queryFromLanguage;
+    EZLanguage to = translatedResult.length && result.to.length ? result.to : queryModel.queryTargetLanguage;
+    [QueryRecordManager.shared addRecordWithQueryText:queryText
+                                         fromLanguage:from
+                                           toLanguage:to
+                                     translatedResult:translatedResult
+                                                  to:RecordTypeFavorites];
 }
 
 

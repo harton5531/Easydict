@@ -227,6 +227,9 @@ struct OCRStreamingTests {
 
     @Test("Screenshot favorites keep the displayed result languages after another window changes selectors")
     func favoriteKeepsCapturedLanguages() async throws {
+        let originalEnabled = Defaults[.enableQueryRecords]
+        Defaults[.enableQueryRecords] = true
+        defer { Defaults[.enableQueryRecords] = originalEnabled }
         let originalFavorites = Defaults[.favorites], originalFrom = Defaults[.queryFromLanguage],
             originalTo = Defaults[.queryToLanguage]
         defer {
@@ -264,6 +267,8 @@ struct OCRStreamingTests {
         let saved = try #require(Defaults[.favorites].first { $0.queryText == source })
         #expect(saved.queryFromLanguage == .english && saved.queryToLanguage == .simplifiedChinese && saved
             .translatedResult == result.translatedText)
+        titlebar.perform(NSSelectorFromString("toggleFavorite"))
+        #expect(Defaults[.favorites].allSatisfy { $0.queryText != source })
         model.inputText = "Unrelated new source"
         #expect(first.perform(NSSelectorFromString("firstTranslatedResult"))?.takeUnretainedValue() == nil)
     }

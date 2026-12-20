@@ -67,6 +67,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 // queryText is self.queryModel.queryText;
 @property (nonatomic, copy, readonly) NSString *queryText;
 @property (nonatomic, strong) NSArray<NSString *> *serviceTypeIds;
+@property (nonatomic, copy) NSArray<NSString *> *resultServiceTypeIds;
 @property (nonatomic, strong) NSArray<EZQueryService *> *services;
 @property (nonatomic, strong, readwrite) EZQueryModel *queryModel;
 
@@ -293,6 +294,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     }
     self.services = services;
     self.serviceTypeIds = serviceTypeIds;
+    self.resultServiceTypeIds = [self resultServiceIdsForText:self.queryText];
 
     self.audioPlayer = [[EZAudioPlayer alloc] init];
     if (!self.youdaoService) {
@@ -604,12 +606,14 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
         BOOL needsDetection = self.queryModel.needDetectLanguage;
         [self.detectManager cancelOCR];
         [self closeAllResultView:nil];
+        [self showResultServices:self.serviceTypeIds];
         self.inputText = @"";
         // Clearing an empty query also resets detected language; preserve explicit OCR retry intent.
         if (!needsDetection) {
             self.queryModel.detectedLanguage = sourceLanguage;
         }
         self.queryModel.needDetectLanguage = needsDetection;
+        self.firstService.autoCopyTranslatedTextBlock = nil;
         self.firstService = nil;
         for (EZQueryService *service in self.services) {
             if (service.enabledQuery && service.enabledAutoQuery && service.supportedQueryType != EZQueryTextTypeNone) {
@@ -990,6 +994,38 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     [self queryAllSerives:queryModel excludingService:nil];
 }
 
+/// Keep a collapsed Codex row available for manual expansion without sending sentences to Youdao.
+- (NSArray<NSString *> *)resultServiceIdsForText:(NSString *)text {
+    if (text.length && [self.serviceTypeIds containsObject:EZServiceTypeYoudao]
+        && [self.serviceTypeIds containsObject:EZServiceTypeCodexCLI] && !text.isLookupWord) {
+        return @[ EZServiceTypeCodexCLI ];
+    }
+    return self.serviceTypeIds;
+}
+
+- (void)showResultServices:(NSArray<NSString *> *)serviceIds {
+    NSArray<NSString *> *previousIds = self.resultServiceTypeIds;
+    self.resultServiceTypeIds = serviceIds;
+    if (!previousIds || [previousIds isEqualToArray:serviceIds]) {
+        return;
+    }
+
+    // Keep the editor's selection and any streaming Codex cell intact.
+    NSInteger offset = [self resultCellOffset];
+    NSMutableIndexSet *rows = [NSMutableIndexSet indexSet];
+    [self.serviceTypeIds enumerateObjectsUsingBlock:^(NSString *serviceId, NSUInteger index, BOOL *stop) {
+        if (![serviceId isEqualToString:EZServiceTypeCodexCLI]) {
+            [rows addIndex:offset + index];
+        }
+    }];
+    if (serviceIds.count > previousIds.count) {
+        [self.tableView insertRowsAtIndexes:rows withAnimation:NSTableViewAnimationEffectNone];
+    } else {
+        [self.tableView removeRowsAtIndexes:rows withAnimation:NSTableViewAnimationEffectNone];
+    }
+    [self updateWindowHeight];
+}
+
 /// The combined image request already owns the excluded service's translation.
 - (void)queryAllSerives:(EZQueryModel *)queryModel excludingService:(EZQueryService *)excludedService {
     if (queryModel.queryText.length == 0) {
@@ -1005,27 +1041,23 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
                                                        to:RecordTypeHistory];
     }
 
-    // Keep the saved expansion state so the next word can query both services.
-    BOOL preferYoudao = NO;
-    for (EZQueryService *service in self.services) {
-        if ([service.serviceType isEqualToString:EZServiceTypeYoudao] && service.enabledQuery
-            && service.enabledAutoQuery && (service.supportedQueryType & EZQueryTextTypeTranslation)) {
-            preferYoudao = !queryModel.queryText.isLookupWord;
-            break;
-        }
-    }
-
+    [self showResultServices:[self resultServiceIdsForText:queryModel.queryText]];
+    self.firstService.autoCopyTranslatedTextBlock = nil;
     self.firstService = nil;
-    for (EZQueryService *service in self.services) {
+    for (NSString *serviceId in self.resultServiceTypeIds) {
+        EZQueryService *service = [self serviceWithType:serviceId];
         BOOL isCombinedService = service == excludedService;
         BOOL enableAutoQuery = (service.enabledQuery || isCombinedService)
             && service.enabledAutoQuery && service.supportedQueryType != EZQueryTextTypeNone;
         BOOL expandedDuringOCR = excludedService && !isCombinedService && service.enabledQuery
             && service.result.isShowing && service.result.manualShow && !service.result.hasShowingResult;
-        if (preferYoudao && !isCombinedService && !expandedDuringOCR
-            && ([service.serviceType isEqualToString:EZServiceTypeCodexCLI]
-                || [service.serviceType isEqualToString:EZServiceTypeOpenAI])) {
-            continue;
+        // Preserve manual OpenAI expansion in Youdao windows without Codex.
+        if ([serviceId isEqualToString:EZServiceTypeOpenAI] && !isCombinedService && !expandedDuringOCR) {
+            EZQueryService *youdao = [self serviceWithType:EZServiceTypeYoudao];
+            if (youdao.enabledQuery && youdao.enabledAutoQuery
+                && (youdao.supportedQueryType & EZQueryTextTypeTranslation) && !queryModel.queryText.isLookupWord) {
+                continue;
+            }
         }
         if (!enableAutoQuery) {
             if (expandedDuringOCR) {
@@ -1159,7 +1191,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 #pragma mark - NSTableViewDataSource
 
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView {
-    return self.services.count + [self resultCellOffset];
+    return self.resultServiceTypeIds.count + [self resultCellOffset];
 }
 
 #pragma mark - NSTableViewDelegate
@@ -1461,8 +1493,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 - (NSUInteger)rowIndexOfResult:(EZQueryResult *)result {
     NSString *serviceTypeWithUniqueIdentifier = result.serviceTypeWithUniqueIdentifier;
     // Sometimes the query is very slow, and at that time the user may have turned off the service in the settings page.
-    NSInteger row = [self.serviceTypeIds indexOfObject:serviceTypeWithUniqueIdentifier];
-    return row;
+    return [self.resultServiceTypeIds indexOfObject:serviceTypeWithUniqueIdentifier];
 }
 
 
@@ -1515,7 +1546,8 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
             newServices[index] = updatedService;
             self.services = newServices.copy;
 
-            [self resetCellWithService:updatedService autoQuery:autoQuery];
+            BOOL isVisible = [self.resultServiceTypeIds containsObject:serviceTypeWithUniqueIdentifier];
+            [self resetCellWithService:updatedService autoQuery:isVisible];
 
             return;
         }
@@ -1540,6 +1572,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
     [self.detectManager cancelOCR];
     [self.queryView startLoadingAnimation:NO];
     [self resetAllResults];
+    [self showResultServices:self.serviceTypeIds];
 
     if (self.inputText.length || self.queryModel.ocrImage) {
         self.queryModel.ocrImage = nil;
@@ -1576,7 +1609,7 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 }
 
 - (nullable EZResultView *)resultCellOfResult:(EZQueryResult *)result {
-    NSInteger index = [self.serviceTypeIds indexOfObject:result.serviceTypeWithUniqueIdentifier];
+    NSInteger index = [self rowIndexOfResult:result];
     if (index != NSNotFound) {
         NSInteger row = index + [self resultCellOffset];
         EZResultView *resultCell = [[[self.tableView rowViewAtRow:row makeIfNecessary:NO] subviews] firstObject];
@@ -2010,13 +2043,12 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
 
 - (EZQueryService *)serviceAtRow:(NSInteger)row {
     NSInteger index = row - [self resultCellOffset];
-    if (index < 0 || index >= self.services.count) {
+    if (index < 0 || index >= self.resultServiceTypeIds.count) {
         MMLogError(@"error row: %ld, windowType: %ld", row, self.windowType);
         return nil;
     }
 
-    EZQueryService *service = self.services[index];
-    return service;
+    return [self serviceWithType:self.resultServiceTypeIds[index]];
 }
 
 - (nullable EZQueryService *)serviceWithType:(NSString *)serviceTypeId {

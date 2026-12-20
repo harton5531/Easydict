@@ -190,6 +190,7 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
 
         [self executeOnAppearanceChange:^(EZTitlebar *titlebar, BOOL isDarkMode) {
             [titlebar updatePinButtonImage];
+            [titlebar updateFavoriteButton];
         }];
     }
     return _pinButton;
@@ -465,7 +466,9 @@ typedef NS_ENUM(NSInteger, EZTitlebarButtonType) {
     BOOL enabled = MyConfiguration.shared.enableQueryRecords && text.length > 0;
     BOOL saved = enabled && [QueryRecordManager.shared isFavorite:text];
     _favoriteButton.enabled = enabled;
-    _favoriteButton.image = [NSImage ez_imageWithSymbolName:saved ? @"star.fill" : @"star"];
+    NSImage *star = [NSImage ez_imageWithSymbolName:saved ? @"star.fill" : @"star"];
+    NSColor *tint = _favoriteButton.isDarkMode ? NSColor.ez_imageTintDarkColor : NSColor.ez_imageTintLightColor;
+    _favoriteButton.image = [star imageWithTintColor:tint];
     _favoriteButton.toolTip = saved ? NSLocalizedString(@"favorites.remove", nil) : NSLocalizedString(@"add_to_favorites", nil);
     _favoriteButton.accessibilityLabel = _favoriteButton.toolTip;
 }

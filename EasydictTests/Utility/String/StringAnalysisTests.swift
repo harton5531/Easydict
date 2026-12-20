@@ -7,11 +7,22 @@
 //
 
 @testable import Easydict
+import Foundation
 import Testing
 
 /// Tests for String analysis extensions
 @Suite("String Analysis", .tags(.utilities, .unit))
 struct StringAnalysisTests {
+    @Test("Single word lookups distinguish words from phrases and sentences")
+    func lookupWord() {
+        for text in ["Apple", " don't ", "well-known", "café", "苹果"] {
+            #expect((text as NSString).isLookupWord)
+        }
+        for text in ["", "good morning", "Good. Let's keep it that way.", "Stop!", "你好，世界。", "123"] {
+            #expect(!(text as NSString).isLookupWord)
+        }
+    }
+
     @Test("Word count with NLTokenizer")
     func wordCount() {
         #expect("hello world".wordCount == 2)

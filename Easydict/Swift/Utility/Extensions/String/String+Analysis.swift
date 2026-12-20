@@ -158,6 +158,13 @@ extension NSString {
         (self as String).isSpelledCorrectly(language: language)
     }
 
+    /// Treat contractions and hyphenated words as one lookup, but exclude sentence punctuation.
+    var isLookupWord: Bool {
+        let text = trimmingCharacters(in: .whitespacesAndNewlines).tryToRemoveQuotes()
+        if text.isChineseText { return text.isWord }
+        return text.range(of: #"^\p{L}[\p{L}\p{M}]*(?:['’-]\p{L}[\p{L}\p{M}]*)*$"#, options: .regularExpression) != nil
+    }
+
     func isEnglishWord() -> Bool {
         (self as String).isEnglishWord
     }

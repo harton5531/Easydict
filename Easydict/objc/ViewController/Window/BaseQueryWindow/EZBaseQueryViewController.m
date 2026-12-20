@@ -1005,6 +1005,16 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
                                                        to:RecordTypeHistory];
     }
 
+    // Keep the saved expansion state so the next word can query both services.
+    BOOL preferYoudao = NO;
+    for (EZQueryService *service in self.services) {
+        if ([service.serviceType isEqualToString:EZServiceTypeYoudao] && service.enabledQuery
+            && service.enabledAutoQuery && (service.supportedQueryType & EZQueryTextTypeTranslation)) {
+            preferYoudao = !queryModel.queryText.isLookupWord;
+            break;
+        }
+    }
+
     self.firstService = nil;
     for (EZQueryService *service in self.services) {
         BOOL isCombinedService = service == excludedService;
@@ -1012,6 +1022,11 @@ static BOOL ez_frame_equal_with_tolerance(CGRect lhs, CGRect rhs, CGFloat tolera
             && service.enabledAutoQuery && service.supportedQueryType != EZQueryTextTypeNone;
         BOOL expandedDuringOCR = excludedService && !isCombinedService && service.enabledQuery
             && service.result.isShowing && service.result.manualShow && !service.result.hasShowingResult;
+        if (preferYoudao && !isCombinedService && !expandedDuringOCR
+            && ([service.serviceType isEqualToString:EZServiceTypeCodexCLI]
+                || [service.serviceType isEqualToString:EZServiceTypeOpenAI])) {
+            continue;
+        }
         if (!enableAutoQuery) {
             if (expandedDuringOCR) {
                 [self queryWithModel:queryModel service:service];

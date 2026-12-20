@@ -11,11 +11,10 @@
 @implementation NSObject (EZDarkMode)
 
 - (BOOL)isDarkMode {
-    NSAppearance *apperance = NSApp.effectiveAppearance;
-    if (@available(macOS 10.14, *)) {
-        return  [apperance bestMatchFromAppearancesWithNames:@[NSAppearanceNameDarkAqua, NSAppearanceNameAqua]] == NSAppearanceNameDarkAqua;
-    }
-    return NO;
+    NSAppearanceName match = [NSApp.effectiveAppearance bestMatchFromAppearancesWithNames:@[
+        NSAppearanceNameDarkAqua, NSAppearanceNameAqua
+    ]];
+    return [match isEqualToString:NSAppearanceNameDarkAqua];
 }
 
 @end

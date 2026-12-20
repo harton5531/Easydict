@@ -17,6 +17,31 @@ import Testing
 struct MarkdownRendererTests {
     // MARK: Internal
 
+    @MainActor
+    @Test("Existing plain and Markdown translations follow the effective appearance")
+    func translationAppearance() {
+        let manager = DarkModeManager.shared
+        let original = MyConfiguration.shared.appearance
+        defer { manager.updateDarkMode(original) }
+
+        manager.updateDarkMode(.light)
+        let labels = [false, true].map { markdown in
+            let label = TranslationResultLabel(frame: .zero)
+            label.markdownEnabled = markdown
+            label.text = "Translation"
+            return label
+        }
+
+        for appearance in [AppearanceType.dark, .light] {
+            manager.updateDarkMode(appearance)
+            let expected = appearance == .dark ? NSColor.ez_resultTextDark() : NSColor.ez_resultTextLight()
+            for label in labels {
+                let color = label.textStorage?.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+                #expect(color == expected)
+            }
+        }
+    }
+
     @Test("Plain text, whitespace preservation, empty input, and newline trimming")
     func plainAndWhitespaceHandling() {
         #expect(renderer.render("").length == 0)

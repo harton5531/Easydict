@@ -24,9 +24,6 @@ extension Notification.Name {
 
     static let vocabularyNotebookWriteFailed = Notification.Name("vocabularyNotebookWriteFailed")
 
-    // System dark mode change notification
-    static let appleInterfaceThemeChanged = Notification.Name("AppleInterfaceThemeChangedNotification")
-
     // User app dark mode change notification
     static let appDarkModeDidChange = Notification.Name("AppDarkModeDidChange")
 }
